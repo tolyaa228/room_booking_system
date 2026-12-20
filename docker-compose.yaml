@@ -1,0 +1,96 @@
+services:
+  room-db:
+    image: postgres:15-alpine
+    container_name: room_db_container
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: masterkey
+      POSTGRES_DB: room_db
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  booking-db:
+    image: postgres:15-alpine
+    container_name: booking_db_container
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: masterkey
+      POSTGRES_DB: booking_db
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  consul:
+    image: hashicorp/consul:latest
+    container_name: consul
+    ports:
+      - "8500:8500"
+    command: agent -dev -ui -client=0.0.0.0
+    healthcheck:
+      test: [ "CMD", "consul", "members" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  room-service:
+    build:
+      context: ./room_service
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: room-service
+    depends_on:
+      room-db:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+      lra-coordinator:
+        condition: service_started
+
+  booking-service:
+    build:
+      context: ./booking_service
+      dockerfile: src/main/docker/Dockerfile.jvm
+    container_name: booking-service
+    depends_on:
+      booking-db:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+      room-service:
+        condition: service_started
+      lra-coordinator:
+        condition: service_started
+
+  api-gateway:
+    image: apache/apisix:3.9.0-debian
+    container_name: api-gateway
+    ports:
+      - "8090:9080"
+    environment:
+      - APISIX_STAND_ALONE=true
+    volumes:
+      - ./apisix_conf/config.yaml:/usr/local/apisix/conf/config.yaml
+      - ./apisix_conf/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+    depends_on:
+      consul:
+        condition: service_healthy
+      room-service:
+        condition: service_started
+      booking-service:
+        condition: service_started
+
+  lra-coordinator:
+    image: quay.io/jbosstm/lra-coordinator:latest
+    container_name: lra-coordinator
+    ports:
+      - "50000:8080"

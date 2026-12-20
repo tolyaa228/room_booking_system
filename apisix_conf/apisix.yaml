@@ -1,0 +1,54 @@
+upstreams:
+  - id: room-service-upstream
+    type: roundrobin
+    discovery_type: consul
+    service_name: room-service
+    timeout:
+      connect: 5
+      send: 5
+      read: 10
+
+  - id: booking-service-upstream
+    type: roundrobin
+    discovery_type: consul
+    service_name: booking-service
+    timeout:
+      connect: 5
+      send: 10
+      read: 30
+
+routes:
+  - id: rooms-collection
+    uri: /api/rooms
+    methods: ["GET", "POST"]
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/api(/rooms.*)", "$1"]
+    upstream_id: room-service-upstream
+
+  - id: rooms-by-id
+    uri: /api/rooms/*
+    methods: ["GET"]
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/api(/rooms.*)", "$1"]
+    upstream_id: room-service-upstream
+
+  - id: bookings-collection
+    uri: /api/bookings
+    methods: ["GET", "POST"]
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/api(/bookings.*)", "$1"]
+    upstream_id: booking-service-upstream
+
+  - id: bookings-by-id
+    uri: /api/bookings/*
+    methods: ["GET"]
+    plugins:
+      proxy-rewrite:
+        regex_uri: ["^/api(/bookings.*)", "$1"]
+    upstream_id: booking-service-upstream
+
+#END
+
