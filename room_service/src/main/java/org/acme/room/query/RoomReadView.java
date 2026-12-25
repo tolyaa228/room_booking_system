@@ -1,17 +1,16 @@
 package org.acme.room.query;
 
-import jakarta.persistence.*;
+import io.quarkus.mongodb.panache.common.MongoEntity;
 import org.acme.room.Status;
+import org.bson.codecs.pojo.annotations.BsonId;
 
-@Entity
-@Table(name = "room_read_view")
+@MongoEntity(collection = "room_read_view")
 public class RoomReadView {
 
-    @Id
+    @BsonId
     private Long id;
     private String roomNumber;
     private Double pricePerNight;
-    @Enumerated(EnumType.STRING)
     private Status status;
 
     public RoomReadView() {

@@ -31,6 +31,20 @@ services:
       timeout: 5s
       retries: 5
 
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   consul:
     image: hashicorp/consul:latest
     container_name: consul
@@ -47,9 +61,12 @@ services:
     build:
       context: ./room_service
       dockerfile: src/main/docker/Dockerfile.jvm
-    container_name: room-service
+    deploy:
+      replicas: 3
     depends_on:
       room-db:
+        condition: service_healthy
+      mongo:
         condition: service_healthy
       consul:
         condition: service_healthy
@@ -60,9 +77,12 @@ services:
     build:
       context: ./booking_service
       dockerfile: src/main/docker/Dockerfile.jvm
-    container_name: booking-service
+    deploy:
+      replicas: 3
     depends_on:
       booking-db:
+        condition: service_healthy
+      mongo:
         condition: service_healthy
       consul:
         condition: service_healthy
@@ -94,3 +114,13 @@ services:
     container_name: lra-coordinator
     ports:
       - "50000:8080"
+    environment:
+      - QUARKUS_TRANSACTION_MANAGER_OBJECT_STORE_DIRECTORY=/deployments/data/ObjectStore
+      - QUARKUS_TRANSACTION_MANAGER_ENABLE_RECOVERY=true
+      - QUARKUS_TRANSACTION_MANAGER_RECOVERY_MODULES=io.narayana.lra.coordinator.internal.LRARecoveryModule
+    volumes:
+      - lra-data:/deployments/data
+
+volumes:
+  lra-data:
+  mongo-data:

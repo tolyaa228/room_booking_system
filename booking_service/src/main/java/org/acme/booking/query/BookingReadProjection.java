@@ -2,8 +2,8 @@ package org.acme.booking.query;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import org.acme.booking.event.BookingCancelledEvent;
 import org.acme.booking.event.BookingConfirmedEvent;
 import org.acme.booking.event.BookingCreatedEvent;
@@ -21,8 +21,7 @@ public class BookingReadProjection {
         this.readRepository = readRepository;
     }
 
-    @Transactional
-    public void onBookingCreated(@Observes BookingCreatedEvent event) {
+    public void onBookingCreated(@Observes(during = TransactionPhase.AFTER_SUCCESS) BookingCreatedEvent event) {
         BookingReadView view = new BookingReadView();
         view.setBookingId(event.bookingId());
         view.setUserId(event.userId());
@@ -34,22 +33,21 @@ public class BookingReadProjection {
         view.setTotalPrice(event.totalPrice());
         view.setLraId(event.lraId());
         view.setStatus(BookingReadStatus.PENDING);
-        readRepository.persist(view);
+        readRepository.persistOrUpdate(view);
     }
 
-    @Transactional
-    public void onBookingConfirmed(@Observes BookingConfirmedEvent event) {
+    public void onBookingConfirmed(@Observes(during = TransactionPhase.AFTER_SUCCESS) BookingConfirmedEvent event) {
         if (event.lraId() == null) {
             return;
         }
         BookingReadView view = readRepository.findByLraId(event.lraId());
         if (view != null) {
             view.setStatus(BookingReadStatus.CONFIRMED);
+            readRepository.update(view);
         }
     }
 
-    @Transactional
-    public void onBookingCancelled(@Observes BookingCancelledEvent event) {
+    public void onBookingCancelled(@Observes(during = TransactionPhase.AFTER_SUCCESS) BookingCancelledEvent event) {
         if (event.lraId() == null) {
             return;
         }

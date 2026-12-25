@@ -1,8 +1,8 @@
 package org.acme.room.query;
 
-import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import io.quarkus.mongodb.panache.PanacheMongoRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
-public class RoomReadRepository implements PanacheRepository<RoomReadView> {
+public class RoomReadRepository implements PanacheMongoRepositoryBase<RoomReadView, Long> {
 }

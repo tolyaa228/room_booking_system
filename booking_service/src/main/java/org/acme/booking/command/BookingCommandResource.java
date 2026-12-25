@@ -10,6 +10,8 @@ import org.eclipse.microprofile.lra.annotation.Compensate;
 import org.eclipse.microprofile.lra.annotation.Complete;
 import org.eclipse.microprofile.lra.annotation.ws.rs.LRA;
 
+import java.time.temporal.ChronoUnit;
+
 @Path("/bookings")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -22,6 +24,8 @@ public class BookingCommandResource {
     @POST
     @LRA(
             value = LRA.Type.REQUIRES_NEW,
+            timeLimit = 60,
+            timeUnit = ChronoUnit.SECONDS,
             cancelOn = {Response.Status.INTERNAL_SERVER_ERROR},
             cancelOnFamily = {
                     Response.Status.Family.SERVER_ERROR,

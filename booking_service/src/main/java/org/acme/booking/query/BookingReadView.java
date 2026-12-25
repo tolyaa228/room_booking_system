@@ -1,14 +1,14 @@
 package org.acme.booking.query;
 
-import jakarta.persistence.*;
+import io.quarkus.mongodb.panache.common.MongoEntity;
+import org.bson.codecs.pojo.annotations.BsonId;
 
 import java.time.LocalDate;
 
-@Entity
-@Table(name = "booking_read_view")
+@MongoEntity(collection = "booking_read_view")
 public class BookingReadView {
 
-    @Id
+    @BsonId
     private Long bookingId;
     private Long userId;
     private Long roomId;
@@ -18,7 +18,6 @@ public class BookingReadView {
     private LocalDate checkOut;
     private Double totalPrice;
     private String lraId;
-    @Enumerated(EnumType.STRING)
     private BookingReadStatus status;
 
     public BookingReadView() {

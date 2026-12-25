@@ -2,8 +2,8 @@ package org.acme.room.query;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import org.acme.room.event.RoomCreatedEvent;
 import org.acme.room.event.RoomStatusChangedEvent;
 
@@ -20,9 +20,8 @@ public class RoomReadProjection {
         this.readRepository = readRepository;
     }
 
-    @Transactional
-    public void onRoomCreated(@Observes RoomCreatedEvent event) {
-        readRepository.persist(new RoomReadView(
+    public void onRoomCreated(@Observes(during = TransactionPhase.AFTER_SUCCESS) RoomCreatedEvent event) {
+        readRepository.persistOrUpdate(new RoomReadView(
                 event.roomId(),
                 event.roomNumber(),
                 event.pricePerNight(),
@@ -30,11 +29,11 @@ public class RoomReadProjection {
         ));
     }
 
-    @Transactional
-    public void onRoomStatusChanged(@Observes RoomStatusChangedEvent event) {
+    public void onRoomStatusChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) RoomStatusChangedEvent event) {
         RoomReadView view = readRepository.findById(event.roomId());
         if (view != null) {
             view.setStatus(event.status());
+            readRepository.update(view);
         }
     }
 }
